@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Over-Thinker's Decider</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .philosophical-text {
+            font-family: 'Crimson Text', serif;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+        .decide-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .decide-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+        }
+        .decide-btn:active {
+            transform: translateY(0);
+        }
+        @keyframes pulse-void {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        .void-pulse {
+            animation: pulse-void 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-3xl w-full">
+        <div class="text-center mb-12">
+            <h1 class="text-5xl font-light mb-4 tracking-tight">The Over-Thinker's Decider</h1>
+            <p class="text-gray-400 text-sm font-light tracking-wider uppercase">Existential Decision-Making for the Perpetually Uncertain</p>
+        </div>
+
+        <div class="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 rounded-lg p-8 shadow-2xl">
+            <div class="mb-6">
+                <label for="question" class="block text-sm font-light text-gray-400 mb-3 uppercase tracking-wider">
+                    Your Question
+                </label>
+                <input 
+                    type="text" 
+                    id="question" 
+                    placeholder="Should I order pizza tonight?"
+                    class="w-full bg-gray-900/50 border border-gray-700 rounded-lg px-4 py-3 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-600 focus:border-transparent transition-all"
+                >
+            </div>
+
+            <button 
+                id="decideBtn"
+                class="decide-btn w-full bg-gradient-to-r from-gray-700 to-gray-800 hover:from-gray-600 hover:to-gray-700 text-gray-100 py-4 px-6 rounded-lg font-medium uppercase tracking-wider text-sm border border-gray-600/50"
+            >
+                Decide
+            </button>
+
+            <div id="loadingState" class="hidden mt-8 text-center">
+                <div class="void-pulse text-gray-400 text-lg italic mb-2">Consulting the Void...</div>
+                <div class="text-gray-600 text-xs">Please hold. The existential algorithms are processing.</div>
+            </div>
+
+            <div id="result" class="hidden mt-8">
+                <div class="border-t border-gray-700/50 pt-6">
+                    <div class="philosophical-text text-gray-300 leading-relaxed space-y-4 text-lg">
+                        <p id="paragraph1" class="fade-in"></p>
+                        <p id="paragraph2" class="fade-in"></p>
+                        <p id="paragraph3" class="fade-in"></p>
+                    </div>
+                    <div class="mt-6 text-center">
+                        <button 
+                            id="resetBtn"
+                            class="text-gray-500 hover:text-gray-300 text-sm uppercase tracking-wider transition-colors"
+                        >
+                            Ask Another Question
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 text-center text-gray-600 text-xs">
+            <p>Because sometimes, the answer isn't the point.</p>
+        </div>
+    </div>
+
+    <script>
+        const questionInput = document.getElementById('question');
+        const decideBtn = document.getElementById('decideBtn');
+        const loadingState = document.getElementById('loadingState');
+        const result = document.getElementById('result');
+        const paragraph1 = document.getElementById('paragraph1');
+        const paragraph2 = document.getElementById('paragraph2');
+        const paragraph3 = document.getElementById('paragraph3');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Kafkaesque + Sarcastic Tech Lead response templates
+        const responseTemplates = {
+            yes: [
+                {
+                    intro: [
+                        "In the vast, bureaucratic machinery of existence, where every decision is processed through layers of metaphysical middleware, the answer emerges not as a simple affirmation but as an inevitable conclusion drawn from the absurd logic of being itself.",
+                        "The system has analyzed your query through seventeen recursive layers of existential validation, and after consulting the cosmic codebase (which, I should mention, hasn't been properly documented since the Big Bang), the consensus is clear.",
+                        "Consider, if you will, the elegant simplicity of a well-architected solution: sometimes the universe's API returns exactly what you need, even if the documentation is incomprehensible."
+                    ],
+                    middle: [
+                        "Obviously, this isn't just about the surface-level question you've posed—that would be too pedestrian. No, we're dealing with a deeper architectural decision here, one that impacts the entire stack of your life's infrastructure.",
+                        "The void, in its infinite wisdom (and yes, I'm anthropomorphizing an abstract concept, but bear with me), has determined that the affirmative path aligns with the optimal configuration of your current existential parameters.",
+                        "From a purely technical standpoint, the answer is yes—not because it's correct, but because correctness itself is a deprecated concept in the current version of reality."
+                    ],
+                    conclusion: [
+                        "So yes, proceed. But understand that this decision, like all decisions, is ultimately meaningless in the grand schema of things, yet paradoxically essential for maintaining the illusion of agency.",
+                        "The decision has been made. The ticket is closed. The void has spoken. Now go forth and implement this change, knowing full well that it will be refactored by forces beyond your comprehension.",
+                        "In conclusion: yes. But also, maybe reconsider your life choices if you're asking an existential decision engine about pizza. Just saying."
+                    ]
+                }
+            ],
+            no: [
+                {
+                    intro: [
+                        "The cosmic database has been queried, the existential indexes have been scanned, and after running through multiple validation layers (each more Kafkaesque than the last), the answer crystallizes in the void: a resounding negation.",
+                        "In the grand distributed system of reality, where every choice propagates through cascading side effects, the negative response emerges as the path of least resistance—or perhaps, the path of most resistance, which in this context amounts to the same thing.",
+                        "Let me be clear: the answer is no. Not because it's the right answer, but because in a universe where meaning is a runtime error, negation is the most stable state."
+                    ],
+                    middle: [
+                        "From an architectural perspective, proceeding with your proposed action would introduce unnecessary complexity to your life's codebase. We're talking about technical debt that would take multiple lifetimes to refactor.",
+                        "The void, after careful consideration (and by 'careful consideration' I mean a random number generator that's been running since the beginning of time), has determined that the negative path maintains better separation of concerns.",
+                        "Obviously, this decision isn't about what you think it's about. It's about maintaining the integrity of the system—a system that, I should add, was never designed to make sense in the first place."
+                    ],
+                    conclusion: [
+                        "So no, don't do it. But also, who am I to tell you what to do? I'm just a collection of algorithms running in a browser, attempting to simulate wisdom through the strategic application of existential dread and technical jargon.",
+                        "The decision stands: no. The ticket has been closed with status 'Won't Fix' and the comment 'Works as intended (in an alternate universe).'",
+                        "In conclusion: no. But remember, every 'no' is just a 'yes' waiting to be refactored by the next version of yourself. The void is patient, and so should you be."
+                    ]
+                }
+            ]
+        };
+
+        function getRandomElement(array) {
+            return array[Math.floor(Math.random() * array.length)];
+        }
+
+        function generateResponse(isYes) {
+            const templates = isYes ? responseTemplates.yes : responseTemplates.no;
+            const template = getRandomElement(templates);
+            
+            return {
+                p1: getRandomElement(template.intro),
+                p2: getRandomElement(template.middle),
+                p3: getRandomElement(template.conclusion)
+            };
+        }
+
+        decideBtn.addEventListener('click', () => {
+            const question = questionInput.value.trim();
+            
+            if (!question) {
+                questionInput.focus();
+                return;
+            }
+
+            // Hide result, show loading
+            result.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            decideBtn.disabled = true;
+            decideBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            // Simulate "consulting the void" delay
+            setTimeout(() => {
+                // Randomly decide yes or no
+                const isYes = Math.random() > 0.5;
+                const response = generateResponse(isYes);
+
+                // Hide loading, show result
+                loadingState.classList.add('hidden');
+                
+                paragraph1.textContent = response.p1;
+                paragraph2.textContent = response.p2;
+                paragraph3.textContent = response.p3;
+                
+                result.classList.remove('hidden');
+                decideBtn.disabled = false;
+                decideBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }, 2000 + Math.random() * 1000); // 2-3 second delay
+        });
+
+        resetBtn.addEventListener('click', () => {
+            result.classList.add('hidden');
+            questionInput.value = '';
+            questionInput.focus();
+        });
+
+        // Allow Enter key to trigger decision
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                decideBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
