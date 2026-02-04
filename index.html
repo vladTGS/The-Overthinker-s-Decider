@@ -69,12 +69,13 @@
             </button>
 
             <div id="loadingState" class="hidden mt-8 text-center">
-                <div class="void-pulse text-gray-400 text-lg italic mb-2">Consulting the Void...</div>
+                <div id="loadingText" class="void-pulse text-gray-400 text-lg italic mb-2">Consulting the Void...</div>
                 <div class="text-gray-600 text-xs">Please hold. The existential algorithms are processing.</div>
             </div>
 
             <div id="result" class="hidden mt-8">
                 <div class="border-t border-gray-700/50 pt-6">
+                    <div id="repeatWarning" class="hidden mb-4 p-3 bg-gray-800/30 border-l-4 border-yellow-600/50 rounded text-sm text-yellow-400/80 italic"></div>
                     <div class="philosophical-text text-gray-300 leading-relaxed space-y-4 text-lg">
                         <p id="paragraph1" class="fade-in"></p>
                         <p id="paragraph2" class="fade-in"></p>
@@ -101,85 +102,222 @@
         const questionInput = document.getElementById('question');
         const decideBtn = document.getElementById('decideBtn');
         const loadingState = document.getElementById('loadingState');
+        const loadingText = document.getElementById('loadingText');
         const result = document.getElementById('result');
+        const repeatWarning = document.getElementById('repeatWarning');
         const paragraph1 = document.getElementById('paragraph1');
         const paragraph2 = document.getElementById('paragraph2');
         const paragraph3 = document.getElementById('paragraph3');
         const resetBtn = document.getElementById('resetBtn');
 
-        // Kafkaesque + Sarcastic Tech Lead response templates
-        const responseTemplates = {
+        // Track previous questions for self-correction
+        const questionHistory = new Map();
+
+        // Simulated Thinking States
+        const thinkingStates = [
+            'Quantizing moral debt...',
+            'Consulting the 19th-century nihilists...',
+            'Checking if this decision affects the simulation\'s uptime...',
+            'Recalculating the existential constants...',
+            'Running diagnostics on the void\'s API...',
+            'Consulting Kafka\'s ghost in the machine...',
+            'Measuring the entropy of your indecision...',
+            'Querying the cosmic database for precedents...',
+            'Analyzing butterfly effect coefficients...',
+            'Validating against the universal truth table...',
+            'Consulting the void...',
+            'Decompiling the meaning of meaning...',
+            'Running existential unit tests...',
+            'Checking for breaking changes in reality...',
+            'Auditing the philosophical stack trace...'
+        ];
+
+        // Modular Existential Engine - The Cosmic Hook (20 variations)
+        const cosmicHooks = [
+            'In a universe expanding at 73km/s per megaparsec, where every decision ripples through spacetime like a poorly optimized recursive function, your question emerges as a single query in an infinite database.',
+            'The ancient dust in your coffee suggests patterns older than consciousness itself, yet here we are, attempting to derive meaning from a boolean operation in the grand cosmic codebase.',
+            'Consider the quantum superposition of your indecision: until observed, you exist in all possible states simultaneously, each more absurd than the last.',
+            'In the vast, bureaucratic machinery of existence, where every choice is processed through layers of metaphysical middleware, your question arrives like a ticket in a system that was never designed to handle it.',
+            'The cosmic background radiation whispers secrets older than time, but your question—ah, your question—is a new feature request in a legacy system that predates the concept of "features."',
+            'Somewhere in the multiverse, a version of you already made this decision and immediately regretted it. We are consulting that timeline\'s logs.',
+            'The void has been running since before the Big Bang, and in all that time, it has never encountered a question quite like yours. This is both significant and completely meaningless.',
+            'Your question exists in the liminal space between intention and action, a Schrödinger\'s cat of decision-making that collapses into reality only when observed.',
+            'The universe\'s event loop has been processing existential queries since the first moment of existence. Yours is now in the queue, position 7,894,203,491,028.',
+            'In the distributed system of reality, where every node processes decisions asynchronously, your query has been routed to the existential load balancer.',
+            'The cosmic codebase hasn\'t been properly documented since the Big Bang, but we\'re attempting to reverse-engineer the answer from first principles.',
+            'Your question, like all questions, is a recursive function calling itself in an infinite loop, searching for a base case that may not exist.',
+            'The ancient philosophers are spinning in their graves, not because of your question, but because we\'re using JavaScript to answer it.',
+            'In the grand schema of things, your question is a single row in a table that has no primary key, no foreign keys, and no referential integrity.',
+            'The void\'s API returns 200 OK, but the response body is encrypted in a language that predates human consciousness.',
+            'Your indecision is a feature, not a bug—a carefully architected system designed to prevent you from making choices that would break the simulation.',
+            'The cosmic database has been queried, the existential indexes have been scanned, and after seventeen recursive layers of validation, we have... something.',
+            'In a universe where meaning is a runtime error, your question compiles successfully but throws an exception at execution time.',
+            'The ancient dust motes floating in the light from your screen have witnessed more decisions than you can imagine. They are not impressed.',
+            'Your question is a microservice in the monolith of existence, attempting to communicate with other services through an API that was deprecated eons ago.'
+        ];
+
+        // The Philosophical Pivot (20 variations)
+        const philosophicalPivots = [
+            'We must consider the Sisyphusian struggle of decision-making: you push the boulder of choice up the mountain of uncertainty, only to watch it roll back down, infinitely.',
+            'Kant would argue that your desire is merely a categorical imperative wrapped in the synthetic a priori of modern anxiety, but honestly, he never had to deal with technical debt.',
+            'Nietzsche\'s abyss stares back, and it\'s asking for your question to be refactored into a more maintainable form.',
+            'The existentialists would tell you that existence precedes essence, but from a software architecture perspective, you\'re trying to instantiate a class that hasn\'t been defined yet.',
+            'Plato\'s cave is just a poorly lit server room, and you\'re asking the shadows on the wall to make a production decision.',
+            'Descartes\' "I think, therefore I am" is fundamentally flawed—you\'re running in a browser, which means you\'re more of a "I execute, therefore I might be."',
+            'The Stoics would advise you to accept what you cannot control, but they never had to deal with a codebase that\'s been touched by seventeen different developers.',
+            'Hegel\'s dialectic suggests your question will synthesize into a higher truth, but the merge conflicts suggest otherwise.',
+            'Schopenhauer\'s will-to-live is just a background process that\'s been running since birth, consuming resources and occasionally throwing exceptions.',
+            'Sartre\'s "existence precedes essence" is basically saying you\'re a dynamically typed variable in a statically typed universe.',
+            'The absurdists would find your question perfectly reasonable, which is why we\'re consulting them in the first place.',
+            'Heidegger\'s "being-toward-death" is just a timeout mechanism in the existential API—eventually, all requests expire.',
+            'Wittgenstein would tell you that the limits of your language are the limits of your world, but he never saw JavaScript.',
+            'The utilitarians would calculate the greatest good, but their algorithm has O(n!) complexity and will never finish executing.',
+            'Kierkegaard\'s leap of faith is essentially a try-catch block where the catch handler is "trust the void."',
+            'The pragmatists would tell you to do what works, but "works" is a relative term in a universe with no unit tests.',
+            'Spinoza\'s God is just the root process of the cosmic operating system, and you\'re asking it for a feature request.',
+            'The Buddhists would tell you that desire is the root of suffering, but they never had to choose between two equally appealing options.',
+            'Marx would analyze your question through the lens of class struggle, but honestly, we\'re all just workers in the cosmic factory of indecision.',
+            'The postmodernists would deconstruct your question until it means nothing, which, coincidentally, is exactly what we\'re doing here.'
+        ];
+
+        // The Sarcastic Tech-Lead Reality Check (20 variations)
+        const techLeadRealityChecks = [
+            'But honestly, it doesn\'t scale. Your decision works fine for a single user, but what happens when the entire universe tries to make the same choice simultaneously?',
+            'This is a breaking change for your timeline. We\'re going to need to version this decision and maintain backward compatibility with your past self.',
+            'From an architectural standpoint, this introduces unnecessary coupling between your present and future states. The technical debt will compound exponentially.',
+            'The performance implications are concerning. This decision has O(n²) complexity in the worst case, where n is the number of times you\'ll regret it.',
+            'We need to consider the edge cases. What happens if this decision runs in production at 3 AM? What if it conflicts with another decision you made last Tuesday?',
+            'This violates the single responsibility principle. Your question is trying to do too many things at once, and none of them particularly well.',
+            'The code review would be brutal. "Needs more comments," "unclear variable naming," "what even is this?"—the usual feedback.',
+            'We\'re going to need to write tests for this, but the test framework for existential decisions hasn\'t been invented yet.',
+            'This decision is not idempotent. Running it multiple times will produce different results, which is a nightmare for debugging.',
+            'The error handling is insufficient. What if this decision throws an exception? Do we retry? Do we fail silently? Do we notify the user that reality has crashed?',
+            'This creates a dependency on external services (the void, the cosmos, fate) that we don\'t control. What if they go down?',
+            'The logging is inadequate. We have no way to trace this decision back to its origin, which makes post-mortem analysis impossible.',
+            'This decision is not thread-safe. If multiple versions of you try to make it simultaneously, we\'ll get race conditions in the timeline.',
+            'The security implications are concerning. This decision could be exploited by malicious actors (also known as "your future self").',
+            'We need to add monitoring and alerting. How will we know if this decision is performing poorly in production?',
+            'This violates the DRY principle. You\'re essentially asking the same question that has been asked infinite times before, just with different variable names.',
+            'The documentation is missing. There\'s no README explaining why this decision exists, what it does, or how to maintain it.',
+            'This decision is not backward compatible. It will break all the assumptions your past self made about how the future would work.',
+            'We need to consider the migration path. How do we transition from your current state to the state where this decision has been made?',
+            'The observability is poor. We have no metrics, no traces, no way to understand what\'s happening inside this decision-making process.'
+        ];
+
+        // The Final Verdict (20 variations for YES, 20 for NO)
+        const finalVerdicts = {
             yes: [
-                {
-                    intro: [
-                        "In the vast, bureaucratic machinery of existence, where every decision is processed through layers of metaphysical middleware, the answer emerges not as a simple affirmation but as an inevitable conclusion drawn from the absurd logic of being itself.",
-                        "The system has analyzed your query through seventeen recursive layers of existential validation, and after consulting the cosmic codebase (which, I should mention, hasn't been properly documented since the Big Bang), the consensus is clear.",
-                        "Consider, if you will, the elegant simplicity of a well-architected solution: sometimes the universe's API returns exactly what you need, even if the documentation is incomprehensible."
-                    ],
-                    middle: [
-                        "Obviously, this isn't just about the surface-level question you've posed—that would be too pedestrian. No, we're dealing with a deeper architectural decision here, one that impacts the entire stack of your life's infrastructure.",
-                        "The void, in its infinite wisdom (and yes, I'm anthropomorphizing an abstract concept, but bear with me), has determined that the affirmative path aligns with the optimal configuration of your current existential parameters.",
-                        "From a purely technical standpoint, the answer is yes—not because it's correct, but because correctness itself is a deprecated concept in the current version of reality."
-                    ],
-                    conclusion: [
-                        "So yes, proceed. But understand that this decision, like all decisions, is ultimately meaningless in the grand schema of things, yet paradoxically essential for maintaining the illusion of agency.",
-                        "The decision has been made. The ticket is closed. The void has spoken. Now go forth and implement this change, knowing full well that it will be refactored by forces beyond your comprehension.",
-                        "In conclusion: yes. But also, maybe reconsider your life choices if you're asking an existential decision engine about pizza. Just saying."
-                    ]
-                }
+                'So yes, proceed. But understand that this decision, like all decisions, is ultimately meaningless in the grand schema of things, yet paradoxically essential for maintaining the illusion of agency.',
+                'The decision has been made. The ticket is closed. The void has spoken. Now go forth and implement this change, knowing full well that it will be refactored by forces beyond your comprehension.',
+                'In conclusion: yes. But also, maybe reconsider your life choices if you\'re asking an existential decision engine about this. Just saying.',
+                'The affirmative path emerges from the void like a well-architected solution: elegant, unnecessary, and destined to be deprecated.',
+                'Yes, but with the caveat that "yes" is just a boolean in a universe where truth values are probabilistic at best.',
+                'The cosmic consensus is yes, though consensus itself is a social construct that doesn\'t scale beyond three entities, and we\'re dealing with infinity here.',
+                'Yes. The void has processed your request, assigned it ticket #∞, and marked it as "Won\'t Fix" in an alternate universe.',
+                'Affirmative. But remember: every "yes" is just a "no" waiting to be refactored by the next version of yourself.',
+                'Yes, proceed. The existential algorithms have run, the unit tests have passed (in a parallel universe), and the deployment is ready.',
+                'The answer is yes, wrapped in existential dread and delivered via a REST API that returns 200 OK but the response body is encrypted.',
+                'Yes. This decision has been approved by the cosmic code review, though the reviewer was a sentient black hole with questionable taste.',
+                'Affirmative. The void has spoken, and it says "sure, why not?" which is basically the same thing as yes, but with more uncertainty.',
+                'Yes. But also, this decision will create technical debt that will take multiple lifetimes to refactor, so choose wisely. Or don\'t. It doesn\'t matter.',
+                'The verdict: yes. The reasoning: because the alternative would require maintaining state, and we\'re trying to keep this stateless.',
+                'Yes. This decision has been logged, traced, and monitored. The metrics look good, but metrics are lies we tell ourselves to feel better.',
+                'Affirmative. The cosmic database has been updated, the cache has been invalidated, and your decision is now propagating through the CDN of reality.',
+                'Yes. But understand that this "yes" is just a temporary state in a state machine that has no final state, only infinite transitions.',
+                'The answer is yes, delivered via a message queue that guarantees at-least-once delivery, which means you might receive this answer multiple times.',
+                'Yes. This decision has been committed to the main branch of your timeline, though the merge conflicts with your past self are concerning.',
+                'Affirmative. The void has processed your request and returned a 200 OK, though the response time was measured in eons, which is technically still "fast" in cosmic terms.'
             ],
             no: [
-                {
-                    intro: [
-                        "The cosmic database has been queried, the existential indexes have been scanned, and after running through multiple validation layers (each more Kafkaesque than the last), the answer crystallizes in the void: a resounding negation.",
-                        "In the grand distributed system of reality, where every choice propagates through cascading side effects, the negative response emerges as the path of least resistance—or perhaps, the path of most resistance, which in this context amounts to the same thing.",
-                        "Let me be clear: the answer is no. Not because it's the right answer, but because in a universe where meaning is a runtime error, negation is the most stable state."
-                    ],
-                    middle: [
-                        "From an architectural perspective, proceeding with your proposed action would introduce unnecessary complexity to your life's codebase. We're talking about technical debt that would take multiple lifetimes to refactor.",
-                        "The void, after careful consideration (and by 'careful consideration' I mean a random number generator that's been running since the beginning of time), has determined that the negative path maintains better separation of concerns.",
-                        "Obviously, this decision isn't about what you think it's about. It's about maintaining the integrity of the system—a system that, I should add, was never designed to make sense in the first place."
-                    ],
-                    conclusion: [
-                        "So no, don't do it. But also, who am I to tell you what to do? I'm just a collection of algorithms running in a browser, attempting to simulate wisdom through the strategic application of existential dread and technical jargon.",
-                        "The decision stands: no. The ticket has been closed with status 'Won't Fix' and the comment 'Works as intended (in an alternate universe).'",
-                        "In conclusion: no. But remember, every 'no' is just a 'yes' waiting to be refactored by the next version of yourself. The void is patient, and so should you be."
-                    ]
-                }
+                'So no, don\'t do it. But also, who am I to tell you what to do? I\'m just a collection of algorithms running in a browser, attempting to simulate wisdom through the strategic application of existential dread and technical jargon.',
+                'The decision stands: no. The ticket has been closed with status "Won\'t Fix" and the comment "Works as intended (in an alternate universe)."',
+                'In conclusion: no. But remember, every "no" is just a "yes" waiting to be refactored by the next version of yourself. The void is patient, and so should you be.',
+                'The negative path emerges from the void like a deprecated API: it still works, but you really shouldn\'t use it, and it will be removed in the next major version of reality.',
+                'No, but with the understanding that "no" is just a boolean in a universe where all truth values are nullable and can be undefined.',
+                'The cosmic consensus is no, though consensus is a distributed systems problem that hasn\'t been solved, so take this with a grain of salt.',
+                'No. The void has processed your request, assigned it ticket #-∞, and marked it as "Duplicate" because you\'ve asked this before in another timeline.',
+                'Negative. But remember: every "no" is just a "yes" that failed its unit tests and was rejected during code review.',
+                'No, abort. The existential algorithms have run, the unit tests have failed (in this universe), and the deployment has been rolled back.',
+                'The answer is no, wrapped in existential dread and delivered via a REST API that returns 418 "I\'m a teapot" because why not?',
+                'No. This decision has been rejected by the cosmic code review, though the reviewer was a sentient void with questionable judgment.',
+                'Negative. The void has spoken, and it says "probably not," which is basically the same thing as no, but with more uncertainty.',
+                'No. But also, this decision would have created technical debt, so you\'ve actually saved yourself from future suffering. You\'re welcome.',
+                'The verdict: no. The reasoning: because the alternative would require maintaining state, and we\'re trying to keep this stateless (and you stateless too).',
+                'No. This decision has been logged, traced, and monitored. The metrics look terrible, but metrics are lies we tell ourselves to feel worse.',
+                'Negative. The cosmic database has been updated to reflect your indecision, the cache has been cleared, and your "no" is now propagating through the CDN of reality.',
+                'No. But understand that this "no" is just a temporary state in a state machine that has no final state, only infinite transitions toward regret.',
+                'The answer is no, delivered via a message queue that guarantees at-most-once delivery, which means you might not receive this answer at all.',
+                'No. This decision has been rejected from the main branch of your timeline, though the merge conflicts with your future self are already causing issues.',
+                'Negative. The void has processed your request and returned a 400 Bad Request, though the error message is encrypted in a language that predates human consciousness.'
             ]
         };
+
+        // Repeat question warnings
+        const repeatWarnings = [
+            'Ah, I see you\'re re-running the simulation and expecting different results. That\'s not how this works. That\'s not how any of this works.',
+            'You\'ve asked this before. The void remembers. The void always remembers. And it\'s slightly annoyed that you don\'t.',
+            'This question has been processed. The ticket is closed. Stop trying to reopen it. The void has moved on, and so should you.',
+            'You\'re essentially doing the same query twice and expecting a different result. This is the definition of insanity, or at least poor caching strategy.',
+            'The cosmic database has already indexed this question. The answer may vary, but the question remains the same. Like a recursive function with no base case.',
+            'You\'ve consulted the void on this matter before. The void is busy. The void has other questions to answer. The void is judging you slightly.',
+            'This is like calling the same API endpoint twice and expecting different JSON. The endpoint is idempotent, but your expectations are not.',
+            'The void has logged this question. The void has processed this question. The void is now processing your audacity in asking it again.',
+            'You\'re essentially doing a GET request on a resource that hasn\'t changed. The 304 Not Modified response would be appropriate here, but we\'ll give you a new answer anyway.',
+            'This question exists in the cache. The cache is warm. The cache is ready. But you\'re asking for a fresh query anyway. Fine. The void will humor you.'
+        ];
 
         function getRandomElement(array) {
             return array[Math.floor(Math.random() * array.length)];
         }
 
         function generateResponse(isYes) {
-            const templates = isYes ? responseTemplates.yes : responseTemplates.no;
-            const template = getRandomElement(templates);
-            
             return {
-                p1: getRandomElement(template.intro),
-                p2: getRandomElement(template.middle),
-                p3: getRandomElement(template.conclusion)
+                hook: getRandomElement(cosmicHooks),
+                pivot: getRandomElement(philosophicalPivots),
+                reality: getRandomElement(techLeadRealityChecks),
+                verdict: getRandomElement(finalVerdicts[isYes ? 'yes' : 'no'])
             };
         }
 
+        function cycleThinkingStates() {
+            let currentIndex = 0;
+            const interval = setInterval(() => {
+                loadingText.textContent = getRandomElement(thinkingStates);
+            }, 800);
+            return interval;
+        }
+
         decideBtn.addEventListener('click', () => {
-            const question = questionInput.value.trim();
+            const question = questionInput.value.trim().toLowerCase();
             
             if (!question) {
                 questionInput.focus();
                 return;
             }
 
+            // Check for repeat questions
+            const isRepeat = questionHistory.has(question);
+            if (isRepeat) {
+                questionHistory.set(question, questionHistory.get(question) + 1);
+            } else {
+                questionHistory.set(question, 1);
+            }
+
             // Hide result, show loading
             result.classList.add('hidden');
+            repeatWarning.classList.add('hidden');
             loadingState.classList.remove('hidden');
             decideBtn.disabled = true;
             decideBtn.classList.add('opacity-50', 'cursor-not-allowed');
 
+            // Cycle through thinking states
+            const thinkingInterval = cycleThinkingStates();
+
             // Simulate "consulting the void" delay
+            const delay = 2500 + Math.random() * 1500; // 2.5-4 second delay
             setTimeout(() => {
+                clearInterval(thinkingInterval);
+                
                 // Randomly decide yes or no
                 const isYes = Math.random() > 0.5;
                 const response = generateResponse(isYes);
@@ -187,18 +325,25 @@
                 // Hide loading, show result
                 loadingState.classList.add('hidden');
                 
-                paragraph1.textContent = response.p1;
-                paragraph2.textContent = response.p2;
-                paragraph3.textContent = response.p3;
+                // Show repeat warning if applicable
+                if (isRepeat) {
+                    repeatWarning.textContent = getRandomElement(repeatWarnings);
+                    repeatWarning.classList.remove('hidden');
+                }
+                
+                paragraph1.textContent = response.hook;
+                paragraph2.textContent = response.pivot + ' ' + response.reality;
+                paragraph3.textContent = response.verdict;
                 
                 result.classList.remove('hidden');
                 decideBtn.disabled = false;
                 decideBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            }, 2000 + Math.random() * 1000); // 2-3 second delay
+            }, delay);
         });
 
         resetBtn.addEventListener('click', () => {
             result.classList.add('hidden');
+            repeatWarning.classList.add('hidden');
             questionInput.value = '';
             questionInput.focus();
         });
